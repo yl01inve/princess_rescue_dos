@@ -202,10 +202,12 @@ decode_frame:
         jmp     .next
 .fast:
         push    ds                      ; copy within video segment
+        push    si
         push    es
         pop     ds
         mov     si, ax
         rep     movsb
+        pop     si
         pop     ds
         jmp     .next
 .done:
