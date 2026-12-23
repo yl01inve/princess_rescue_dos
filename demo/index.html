@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>無名英雄救公主 · Nameless Hero Saves the Princess (DOS cutscene)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-dos@8/dist/js-dos.css">
+<script src="https://cdn.jsdelivr.net/npm/js-dos@8/dist/js-dos.js"></script>
+<style>
+  :root { --gold:#f3c969; --ink:#0b0a17; }
+  html,body{margin:0;height:100%;background:
+      radial-gradient(1200px 600px at 50% -10%, #241a3a 0%, #0b0a17 60%);color:#e8e4f0;
+      font-family:ui-sans-serif,system-ui,"Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 18px 60px;}
+  h1{font-size:clamp(22px,4.4vw,40px);margin:.1em 0 .1em;letter-spacing:.06em;
+     color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 22px rgba(243,201,105,.35);}
+  .en{color:#a99fce;font-weight:400;letter-spacing:.14em;font-size:14px;text-transform:uppercase;}
+  .sub{color:#b9b2d6;line-height:1.7;font-size:15px;margin:14px 0 20px;}
+  #dos{width:100%;aspect-ratio:4/3;background:#000;border:2px solid #3a2f5c;border-radius:10px;
+       box-shadow:0 18px 60px rgba(0,0,0,.6);overflow:hidden;}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0;}
+  a.btn{background:linear-gradient(#3a2f66,#251d43);color:#efe9ff;text-decoration:none;
+        padding:9px 14px;border-radius:8px;border:1px solid #4b3d7a;font-size:14px;}
+  a.btn:hover{border-color:var(--gold);color:var(--gold);}
+  .note{color:#8f88ab;font-size:12.5px;margin-top:22px;line-height:1.7;}
+  .tag{display:inline-block;background:#1a1430;border:1px solid #3a2f5c;border-radius:999px;
+       padding:3px 10px;font-size:12px;color:#b9b2d6;margin:2px 4px 2px 0;}
+  code{background:#1a1430;padding:1px 6px;border-radius:5px;color:#cbbcf0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="en">DOS cutscene · VGA 320×200 · 256 colours</div>
+  <h1>無名英雄救公主</h1>
+  <div class="en">Nameless Hero Saves the Princess</div>
+  <p class="sub">
+    一位美麗的公主在城堡外散步，邪惡的巫師突然現身，召喚龍人將她擄上噴火巨龍。
+    英雄衝入，卻只能眼睜睜看著她們消失在天際……
+    這段過場動畫以正統 16‑bit 真實模式 DOS 程式播放（VGA Mode 13h），
+    用現代的繪圖工具製作畫面，再用 <b>LZ4</b> 壓縮、於執行時解碼到視訊記憶體。
+  </p>
+
+  <div id="dos"></div>
+
+  <div class="bar">
+    <a class="btn" href="princess_rescue.jsdos" download>⬇ 下載 .jsdos 播放包</a>
+    <a class="btn" href="preview.gif">🎞 動畫 GIF</a>
+    <a class="btn" href="poster.png">🖼 標題畫面</a>
+    <a class="btn" href="../">專案原始碼</a>
+  </div>
+
+  <div>
+    <span class="tag">8086 real-mode</span>
+    <span class="tag">Mode 13h</span>
+    <span class="tag">NASM .COM</span>
+    <span class="tag">LZ4 streaming</span>
+    <span class="tag">Palette fade</span>
+    <span class="tag">340 frames @ 12 fps</span>
+  </div>
+
+  <p class="note">
+    播放器為一支 16‑bit <code>.COM</code> 程式，逐格從 <code>GAME.DAT</code> 讀取 LZ4 區塊，
+    解碼後直接寫入 VGA 記憶體 <code>A000:0000</code>；並依資料檔中的每格亮度值重寫 DAC
+    作淡入／淡出與巫師現身的閃光。按 <b>ESC</b> 結束，任意鍵可快轉。
+    在真實 8086 上以 12 fps 播放會被磁碟與 CPU 限制，本 Demo 於 DOSBox 中設定約 20 MHz
+    以維持流暢；動畫內容與解碼程式碼本身完全相容 8086。
+  </p>
+</div>
+
+<script>
+  window.addEventListener("load", function () {
+    if (typeof Dos === "undefined") return;
+    Dos(document.getElementById("dos"), {
+      url: "princess_rescue.jsdos",
+      theme: "dark",
+      autoStart: true,
+    });
+  });
+</script>
+</body>
+</html>
