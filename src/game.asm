@@ -1,6 +1,7 @@
 ; ===========================================================================
 ;  無名英雄救公主 / Nameless Hero Saves the Princess
-;  DOS cutscene player - original IBM PC/XT (8086) friendly.
+;  DOS cutscene player - 8086/8088 (PC/XT) friendly. Needs VGA (Mode 13h):
+;  a stock CGA/MDA XT cannot display this.
 ;
 ;  * 8086-only instructions (no 286/386, no int 15h/86h).
 ;  * Each frame stores ONLY the changed [x0,x1] span of each scanline, RLE'd,
@@ -67,6 +68,9 @@ frame_loop:
 .go:
         cmp     byte [fast], 0
         jne     .render
+%ifdef MEASURE
+        mov     byte [prewait], 0
+%endif
 
         ; ---- wait until (tick-start)*54925us >= target ----
 .wait:
@@ -82,8 +86,17 @@ frame_loop:
         cmp     ax, [tgt_lo]
         jb      .notyet
 .ready:
+%ifdef MEASURE
+        test    byte [prewait], 0xFF
+        jnz     .rm
+        inc     word [drops]
+.rm:
+%endif
         jmp     .render
 .notyet:
+%ifdef MEASURE
+        mov     byte [prewait], 1
+%endif
         mov     ah, 0x01                ; stay responsive during the wait
         int     0x16
         jz      .wait
@@ -147,6 +160,9 @@ frame_loop:
         jmp     frame_loop
 
 all_done:
+%ifdef MEASURE
+        call    meas_dump
+%endif
         mov     bx, [handle]
         mov     ah, 0x3E
         int     0x21
@@ -244,6 +260,34 @@ set_palette:
         jnz     .lp
         ret
 
+%ifdef MEASURE
+meas_dump:
+        push    ds
+        mov     ax, cs
+        mov     ds, ax
+        mov     ah, 0x00
+        int     0x1A
+        sub     dx, [start_tick]
+        mov     [measbuf+2], dx
+        mov     ax, [drops]
+        mov     [measbuf], ax
+        mov     ax, [fidx]
+        mov     [measbuf+4], ax
+        mov     dx, measname
+        xor     cx, cx
+        mov     ah, 0x3C
+        int     0x21
+        mov     bx, ax
+        mov     dx, measbuf
+        mov     cx, 6
+        mov     ah, 0x40
+        int     0x21
+        mov     ah, 0x3E
+        int     0x21
+        pop     ds
+        ret
+%endif
+
 %ifdef DUMPTEST
 dump_frame:
         push    ds
@@ -274,7 +318,6 @@ dump_frame:
 %ifdef DUMPTEST
         dumpname db "DUMP.RAW", 0
 %endif
-
         handle    dw 0
         nframes   dw 0
         maxblob   dw 0
@@ -287,6 +330,12 @@ dump_frame:
         curfade   db 16
         lastfade  db 255
         fast      db 0
+%ifdef MEASURE
+        prewait   db 0
+        drops     dw 0
+        measbuf   times 6 db 0
+        measname  db "MEAS.RAW", 0
+%endif
         cy        db 0
         cx0       dw 0
         cx1       dw 0

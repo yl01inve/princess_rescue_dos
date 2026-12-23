@@ -64,8 +64,10 @@
     播放器為一支 16‑bit <code>.COM</code> 程式，逐格從 <code>GAME.DAT</code> 讀取「變動區段」差分，
     只把每格與前一格不同的掃描線片段寫入 VGA 記憶體 <code>A000:0000</code>；並依資料檔中的每格
     亮度值重寫 DAC 作淡入／淡出與巫師現身的閃光。按 <b>ESC</b> 結束，任意鍵可快轉。
-    程式僅用 8086 指令、以 BIOS 計時器（<code>int 1Ah</code>）定時，在真實 4.77 MHz XT 上平均
-    每格約 11 ms，足以維持 12 fps；本 Demo 於 DOSBox 中設定約 20 MHz 播放。
+    程式僅用 8086 指令、以 BIOS 計時器（<code>int 1Ah</code>）定時。注意：本作需 VGA
+    （Mode 13h），原廠 XT 只有 CGA/MDA 無法顯示；加裝 8‑bit ISA VGA 卡後，CPU 端在
+    真實 XT 等級（約 0.25 MIPS）仍可維持 12 fps（DOSBox 實測於 <code>cycles=250</code> 邊緣），
+    但尚未在週期精確的 8088 硬體驗證，實機屬臨界值；本 Demo 於 DOSBox 設定約 20 MHz 播放。
   </p>
 </div>
 
@@ -78,7 +80,7 @@
     }
     try {
       Dos(document.getElementById("dos"), {
-        url: "princess_rescue.jsdos",
+        url: "princess_rescue.jsdos?v=2",
         pathPrefix: "jsdos/emulators/",
         renderBackend: "canvas",
         theme: "dark",

@@ -71,14 +71,26 @@ Then run `GAME.COM` in DOSBox with `GAME.DAT` next to it.
 
 ### Notes on the 8086 target
 
-* `GAME.COM` is a plain `.COM`, **8086 instructions only** (no 186/286 opcodes,
-  no `int 15h`), no DOS extender. Timing uses the BIOS tick (`int 1Ah`)
-  calibrated at start-up, so it runs on an XT as well as an AT.
-* Frames are **deltas applied in place** to `A000:0000`, so the player needs no
+* `GAME.COM` is a plain `.COM` using **8086 instructions only** (no 186/286
+  opcodes, no `int 15h`), no DOS extender. Timing uses the BIOS tick (`int 1Ah`),
+  which the XT BIOS provides.
+* Frames are **deltas applied in place** to `A000:0000`; the player needs no
   64 KB offscreen buffer — only the changed scanline spans are written.
-* Estimated cost on a real 4.77 MHz 8086: ~11 ms/frame on average, ~40 ms at the
-  99th percentile (a few heavy frames), i.e. comfortably inside the 83 ms budget
-  for 12 fps. In DOSBox the bundle uses `cycles=20000`.
+
+### Hardware requirements (important)
+
+* **A stock IBM XT/PC cannot show this** — it needs **VGA (Mode 13h)**, but
+  original XT/PC machines ship with CGA or MDA. You must add an **8-bit ISA VGA
+  card**.
+* The 0.49 MB `GAME.DAT` also does not fit a 360 KB floppy; run it from a hard
+  disk (or a high-density drive).
+
+With VGA + HDD the CPU side is XT-class: measured in DOSBox `core=normal`, the
+animation draws all 340 frames at **12 fps down to `cycles=250`** (~0.25 MIPS ≈
+XT instruction rate) and only slips past that around `cycles≈150`. Caveat:
+DOSBox does **not** emulate 8-bit-ISA disk/VGA wait states, and this has **not**
+been verified on 8088-cycle-accurate hardware — so treat real-XT 12 fps as
+*borderline*; switching the header `fps` byte to 10 adds comfortable margin.
 
 ## License
 
