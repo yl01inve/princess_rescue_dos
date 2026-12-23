@@ -12,8 +12,9 @@ Open **[`demo/index.html`](demo/index.html)** (needs to be served over HTTP, e.g
 
 **https://yl01inve.github.io/princess_rescue_dos/demo/**
 
-The page embeds [js-dos](https://js-dos.com) and runs the real DOS program in the
-browser. You can also download the self-contained bundle `demo/princess_rescue.jsdos`
+The page embeds **[js-dos](https://js-dos.com)** (the player **and** its DOSBox
+emulator core are self-hosted under `demo/jsdos/`, so no external CDN is needed)
+and runs the real DOS program in the browser. You can also download the self-contained bundle `demo/princess_rescue.jsdos`
 and run it with any DOSBox, or use the raw `GAME.COM` + `GAME.DAT`.
 
 ## How it works

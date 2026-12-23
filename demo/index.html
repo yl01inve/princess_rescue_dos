@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>無名英雄救公主 · Nameless Hero Saves the Princess (DOS cutscene)</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-dos@8/dist/js-dos.css">
-<script src="https://cdn.jsdelivr.net/npm/js-dos@8/dist/js-dos.js"></script>
+<link rel="stylesheet" href="jsdos/js-dos.css">
+<script src="jsdos/js-dos.js"></script>
 <style>
   :root { --gold:#f3c969; --ink:#0b0a17; }
   html,body{margin:0;height:100%;background:
@@ -79,6 +79,8 @@
     try {
       Dos(document.getElementById("dos"), {
         url: "princess_rescue.jsdos",
+        pathPrefix: "jsdos/emulators/",
+        renderBackend: "canvas",
         theme: "dark",
         autoStart: true,
       });
