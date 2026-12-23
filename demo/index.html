@@ -16,7 +16,8 @@
      color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 22px rgba(243,201,105,.35);}
   .en{color:#a99fce;font-weight:400;letter-spacing:.14em;font-size:14px;text-transform:uppercase;}
   .sub{color:#b9b2d6;line-height:1.7;font-size:15px;margin:14px 0 20px;}
-  #dos{width:100%;aspect-ratio:4/3;background:#000;border:2px solid #3a2f5c;border-radius:10px;
+  #dos{width:100%;aspect-ratio:4/3;background:#000 url(poster.png) center/contain no-repeat;
+       border:2px solid #3a2f5c;border-radius:10px;
        box-shadow:0 18px 60px rgba(0,0,0,.6);overflow:hidden;}
   .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0;}
   a.btn{background:linear-gradient(#3a2f66,#251d43);color:#efe9ff;text-decoration:none;
@@ -41,6 +42,7 @@
   </p>
 
   <div id="dos"></div>
+  <p class="note" id="status" style="margin-top:8px">正在載入 DOS 播放器…（首次載入需要網路抓取 js-dos 模擬核心；若無法播放，請直接下載下方 <code>.jsdos</code> 播放包）</p>
 
   <div class="bar">
     <a class="btn" href="princess_rescue.jsdos" download>⬇ 下載 .jsdos 播放包</a>
@@ -69,12 +71,21 @@
 
 <script>
   window.addEventListener("load", function () {
-    if (typeof Dos === "undefined") return;
-    Dos(document.getElementById("dos"), {
-      url: "princess_rescue.jsdos",
-      theme: "dark",
-      autoStart: true,
-    });
+    var status = document.getElementById("status");
+    if (typeof Dos === "undefined") {
+      status.textContent = "無法載入 js-dos（CDN 被阻擋？）— 請改用下方的 .jsdos 播放包。";
+      return;
+    }
+    try {
+      Dos(document.getElementById("dos"), {
+        url: "princess_rescue.jsdos",
+        theme: "dark",
+        autoStart: true,
+      });
+      status.textContent = "正在執行 DOS 播放器 · ESC 離開 · 任意鍵快轉";
+    } catch (e) {
+      status.textContent = "js-dos 啟動失敗：" + e;
+    }
   });
 </script>
 </body>
