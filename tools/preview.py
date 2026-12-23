@@ -44,6 +44,7 @@ def matmap(path, cols=120, rows=56):
         "MAGIC": "m", "SCALE": "G", "DRAGON": "D", "BELLY": "b", "FIRE": "F",
         "STEEL": "S", "CAPE": "C", "GOLD": "g", "PURPLE_SKIN": "z",
         "BLACK": "@", "WHITE": "O",
+        "SAKURA": "k", "IRIS": "i", "EYEW": "e", "GLOW": "o",
     }
     img = np.asarray(Image.open(path).convert("P"))
     lut = np.array(["?"] * 256, dtype="<U1")

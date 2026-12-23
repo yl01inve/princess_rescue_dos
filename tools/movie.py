@@ -17,6 +17,7 @@ LF = IDX["LEAF"][0]
 MAGIC = IDX["MAGIC"][0]
 FIRE = IDX["FIRE"][0]
 GOLD = IDX["GOLD"][0]
+SAKU = IDX["SAKURA"][0]
 BLACK = IDX["BLACK"][0]
 WHITE = IDX["WHITE"][0]
 HORIZON = 120
@@ -294,6 +295,26 @@ def sparkles(img, cx, cy, rad, n, seed):
             img[y, x] = sc(MAGIC, 2 + rng.randint(0, 3))
 
 
+def petal(img, x, y, c):
+    A.pset(img, x, y, c + 3)
+    A.pset(img, x + 1, y, c + 2)
+    A.pset(img, x, y + 1, c + 2)
+    A.pset(img, x - 1, y + 1, c + 1)
+
+
+def draw_petals(img, f, n, seed, top=0, bot=175):
+    rng = np.random.RandomState(seed)
+    span = max(1, bot - top)
+    for i in range(n):
+        x0 = int(rng.randint(0, W))
+        y0 = int(rng.randint(0, span))
+        spd = 0.8 + rng.rand() * 1.8
+        ph = rng.rand() * 6.283
+        x = int(x0 + 16 * math.sin(f * 0.15 + ph) - f * spd * 0.6) % W
+        y = int(top + (y0 + f * spd) % span)
+        petal(img, x, y, SAKU)
+
+
 def magic_column(img, cx, top, bot, w, t):
     for y in range(top, bot):
         hw = int(w * (0.4 + 0.6 * t))
@@ -315,6 +336,7 @@ def scene_A(img, f, bg):
         if 0 <= bx < W:
             A.line(img, bx, by, bx + 3, by - 2, sc(IDX["DARK"][0], 2))
             A.line(img, bx + 3, by - 2, bx + 6, by, sc(IDX["DARK"][0], 2))
+    draw_petals(img, f, 6, 11, top=16, bot=168)
 
 
 def scene_B(img, f, bg):
@@ -403,6 +425,7 @@ def scene_E(img, f, bg, title):
     # sparkles around title
     if f > 20:
         sparkles(img, 160, ty + 26, 150, 5, f)
+    draw_petals(img, f, 14, 22, top=8, bot=192)
     # small flourish line under title once settled
     if t >= 1.0:
         yy = ty + title.shape[1]  # not used

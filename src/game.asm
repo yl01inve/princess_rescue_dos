@@ -1,76 +1,62 @@
 ; ===========================================================================
-;  無名英雄救公主  (Nameless Hero Saves the Princess)
-;  DOS cutscene player - 16-bit real-mode, targets original 8086 (VGA mode 13h)
-;  Plays frames from GAME.DAT: LZ4-compressed 320x200 256-colour images,
-;  with a per-frame palette fade/brighten controlled by the data file.
+;  無名英雄救公主 / Nameless Hero Saves the Princess
+;  DOS cutscene player - original IBM PC/XT (8086) friendly.
+;
+;  * 8086-only instructions (no 286/386, no int 15h/86h).
+;  * Each frame stores ONLY the changed [x0,x1] span of each scanline, RLE'd,
+;    so a static background costs nothing and only moving sprites are drawn.
+;    Decoding writes straight into VGA A000:0000 -> no 64K buffer needed.
+;  * Frame pacing uses the BIOS tick counter (int 1Ah AH=00), which exists in
+;    the XT BIOS, instead of the AT-only int 15h wait.
 ; ===========================================================================
         bits 16
         org  0x100
 
 OUTLEN  equ 64000
-INBUF   equ 12288
+INBUF   equ 8192
 
 start:
-        mov     ax, 0x0013              ; set mode 13h (320x200x256)
+        mov     ax, 0x0013              ; VGA mode 13h
         int     0x10
 
-        mov     dx, datname             ; open GAME.DAT
+        mov     dx, datname
         mov     ax, 0x3D00
         int     0x21
         jnc     .opened
         jmp     fail
 .opened:
         mov     [handle], ax
-%ifdef DUMPTEST
-        mov     al, 1
-        call    mark
-%endif
 
-        mov     bx, [handle]            ; read header
+        mov     bx, [handle]            ; header (14 bytes)
         mov     cx, 14
         mov     dx, header
         mov     ah, 0x3F
         int     0x21
-
-        ; header: 'BCPM'(0..3) ver(4) fps(5) nframes(6..7) maxframe(8..9) usec(10..13)
         mov     ax, [header+6]
         mov     [nframes], ax
         mov     ax, [header+8]
-        mov     [maxframe], ax
-%ifdef DUMPTEST
-        mov     al, 2
-        call    mark
-%endif
-
-        mov     ax, [header+10]         ; microsecond delay (u32)
+        mov     [maxblob], ax
+        mov     ax, [header+10]
         mov     [usec_lo], ax
         mov     ax, [header+12]
         mov     [usec_hi], ax
-%ifdef DUMPTEST
-        mov     al, 21
-        call    mark
-%endif
 
-        mov     bx, [handle]            ; read palette (768 bytes)
+        mov     bx, [handle]            ; palette
         mov     cx, 768
         mov     dx, palbuf
         mov     ah, 0x3F
         int     0x21
-%ifdef DUMPTEST
-        mov     al, 3
-        call    mark
-%endif
-
-        mov     bx, [handle]            ; read fade table (nframes bytes)
+        mov     bx, [handle]            ; fade table
         mov     cx, [nframes]
         mov     dx, fadebuf
         mov     ah, 0x3F
         int     0x21
-%ifdef DUMPTEST
-        mov     al, 4
-        call    mark
-%endif
 
+        mov     ah, 0x00                ; start tick (int 1Ah = XT BIOS)
+        int     0x1A
+        mov     [start_tick], dx
+        mov     word [tgt_lo], 0
+        mov     word [tgt_hi], 0
         mov     word [fidx], 0
 
 frame_loop:
@@ -79,74 +65,92 @@ frame_loop:
         jb      .go
         jmp     all_done
 .go:
-        mov     bx, [handle]            ; read frame length (u16)
+        cmp     byte [fast], 0
+        jne     .render
+
+        ; ---- wait until (tick-start)*54925us >= target ----
+.wait:
+        mov     ah, 0x00
+        int     0x1A                    ; DX = tick low word
+        mov     ax, dx
+        sub     ax, [start_tick]
+        mov     cx, 54925               ; microseconds per BIOS tick
+        mul     cx                      ; DX:AX = elapsed us
+        cmp     dx, [tgt_hi]
+        jb      .notyet
+        ja      .ready
+        cmp     ax, [tgt_lo]
+        jb      .notyet
+.ready:
+        jmp     .render
+.notyet:
+        mov     ah, 0x01                ; stay responsive during the wait
+        int     0x16
+        jz      .wait
+        mov     ah, 0x00
+        int     0x16
+        cmp     al, 27
+        je      all_done
+        mov     byte [fast], 1
+        jmp     .render
+
+.render:
+        mov     bx, [handle]            ; blob length
         mov     cx, 2
         mov     dx, lenbuf
         mov     ah, 0x3F
         int     0x21
         mov     ax, [lenbuf]
-        mov     [curlen], ax
-
-        mov     bx, [handle]            ; read compressed frame
+        mov     bx, [handle]            ; blob
         mov     cx, ax
         mov     dx, inbuf
         mov     ah, 0x3F
         int     0x21
 
-        mov     ax, 0xA000              ; decode straight into VGA memory
+        mov     ax, 0xA000
         mov     es, ax
         call    decode_frame
+
 %ifdef DUMPTEST
-        mov     al, 5
-        call    mark
         mov     ax, [fidx]
         cmp     ax, DUMPFRAME
-        jne     .skipdump
+        jne     .nodump
         call    dump_frame
         jmp     all_done
-.skipdump:
+.nodump:
 %endif
 
-        mov     bx, fadebuf             ; apply per-frame fade/brightness
+        mov     bx, fadebuf             ; palette fade (only if changed)
         add     bx, [fidx]
         mov     al, [bx]
-        cmp     al, [lastfade]          ; only touch the DAC if it changed
+        cmp     al, [lastfade]
         je      .samefade
         mov     [lastfade], al
         mov     [curfade], al
         call    set_palette
 .samefade:
 
-        cmp     byte [fast], 0
-        jne     .nowait
-        mov     dx, [usec_lo]           ; BIOS wait (microseconds)
-        mov     cx, [usec_hi]
-        mov     ax, 0x8600
-        int     0x15
-.nowait:
-        mov     byte [fast], 0
-
-        mov     ah, 0x01                ; key pressed?
+        mov     ah, 0x01                ; key: ESC quit, else fast-forward
         int     0x16
         jz      .nokey
         mov     ah, 0x00
         int     0x16
-        cmp     al, 27                  ; ESC -> quit
+        cmp     al, 27
         je      all_done
-        mov     byte [fast], 1          ; any other key -> fast forward
+        mov     byte [fast], 1
 .nokey:
+        mov     ax, [usec_lo]           ; target += usec
+        add     [tgt_lo], ax
+        mov     ax, [usec_hi]
+        adc     [tgt_hi], ax
         inc     word [fidx]
-%ifdef PERF
-        mov     al, [fidx]
-        call    mark
-%endif
         jmp     frame_loop
 
 all_done:
         mov     bx, [handle]
-        mov     ah, 0x3E                ; close file
+        mov     ah, 0x3E
         int     0x21
-        mov     ax, 0x0003              ; back to text mode
+        mov     ax, 0x0003
         int     0x10
         mov     ax, 0x4C00
         int     0x21
@@ -161,94 +165,76 @@ fail:
         int     0x21
 
 ; ---------------------------------------------------------------------------
-; decode_frame : LZ4 block  DS:SI=inbuf  ->  ES:DI=A000:0000, OUTLEN bytes
+; decode_frame : DS:SI=blob -> ES:DI=VGA, only changed spans are written.
 ; ---------------------------------------------------------------------------
 decode_frame:
         cld
-        xor     di, di
         mov     si, inbuf
-.next:
-        mov     dl, [si]                ; token
+.rec:
+        mov     al, [si]
         inc     si
-        mov     al, dl
-        shr     al, 4                   ; literal length nibble
-        call    readlen                 ; ax = literal length
-        mov     cx, ax
-        jcxz    .no_lit
-        rep     movsb                   ; copy literals
-.no_lit:
-        cmp     di, OUTLEN
-        jae     .done
-        mov     bl, [si]                ; 16-bit offset (LE)
-        mov     bh, [si+1]
+        cmp     al, 0xFF
+        je      .done
+        mov     [cy], al                ; scanline y
+        mov     ax, [si]                ; x0
         add     si, 2
-        mov     bp, bx                  ; keep offset (readlen clobbers bx)
-        mov     al, dl
-        and     al, 15                  ; match length nibble
-        call    readlen                 ; ax = matchlen-4
-        add     ax, 4
-        mov     cx, ax
-        mov     ax, di
-        sub     ax, bp                  ; source index (may overlap dest)
-        cmp     bp, cx                  ; offset >= matchlen -> no overlap
-        jae     .fast
+        mov     [cx0], ax
+        mov     ax, [si]                ; x1
+        add     si, 2
+        mov     [cx1], ax
+
+        mov     al, [cy]                ; DI = y*320 + x0
+        xor     ah, ah
+        mov     cl, 6
+        shl     ax, cl                  ; y*64
+        mov     bx, ax
+        mov     al, [cy]
+        xor     ah, ah
+        mov     cl, 8
+        shl     ax, cl                  ; y*256
+        add     ax, bx
+        add     ax, [cx0]
+        mov     di, ax
+
+        mov     ax, [cx1]               ; remaining = x1-x0+1
+        sub     ax, [cx0]
+        inc     ax
         mov     bp, ax
-.mcopy:
-        mov     al, [es:bp]
-        mov     [es:di], al
-        inc     bp
-        inc     di
-        loop    .mcopy
-        jmp     .next
-.fast:
-        push    ds                      ; copy within video segment
-        push    si
-        push    es
-        pop     ds
-        mov     si, ax
-        rep     movsb
-        pop     si
-        pop     ds
-        jmp     .next
+.runs:
+        mov     cl, [si]                ; run length
+        inc     si
+        mov     al, [si]                ; colour
+        inc     si
+        mov     ch, 0
+        sub     bp, cx
+        rep     stosb
+        test    bp, bp
+        jnz     .runs
+        jmp     .rec
 .done:
         ret
 
-; readlen : AL = nibble(0..15). returns AX = expanded length. advances SI.
-readlen:
-        mov     ah, 0
-        cmp     al, 15
-        jne     .rd
-        xor     bh, bh
-.loop:
-        mov     bl, [si]
-        inc     si
-        add     ax, bx
-        cmp     bl, 255
-        je      .loop
-.rd:
-        ret
-
 ; ---------------------------------------------------------------------------
-; set_palette : write DAC using palbuf scaled by curfade (0..31, 16=normal)
+; set_palette : DAC = palbuf scaled by curfade (0..31, 16 = normal, >16 = flash)
 ; ---------------------------------------------------------------------------
 set_palette:
         cld
         mov     dx, 0x3C8
         xor     al, al
-        out     dx, al                  ; start at colour 0
+        out     dx, al
         mov     dx, 0x3C9
         mov     si, palbuf
         mov     di, 768
 .lp:
-        lodsb                           ; pal byte (8-bit)
+        lodsb
         mov     bl, al
         shr     bl, 1
-        shr     bl, 1                   ; -> 6-bit
+        shr     bl, 1
         mov     al, bl
         mov     bh, [curfade]
-        mul     bh                      ; ax = 6bit * fade
+        mul     bh
         mov     cl, 4
-        shr     ax, cl                  ; /16
+        shr     ax, cl
         cmp     ax, 63
         jbe     .ok
         mov     ax, 63
@@ -259,47 +245,12 @@ set_palette:
         ret
 
 %ifdef DUMPTEST
-; mark: AL = progress byte, written (overwrite) to MARK.TXT
-mark:
-        push    ax
-        push    bx
-        push    cx
-        push    dx
-        mov     dx, mkname
-        xor     cx, cx
-        mov     ah, 0x3C
-        int     0x21
-        mov     [mkh], ax
-        pop     dx
-        pop     cx
-        pop     bx
-        pop     ax
-        mov     [mkbyte], al
-        push    ax
-        push    bx
-        push    cx
-        push    dx
-        mov     bx, [mkh]
-        mov     dx, mkbyte
-        mov     cx, 1
-        mov     ah, 0x40
-        int     0x21
-        mov     bx, [mkh]
-        mov     ah, 0x3E
-        int     0x21
-        pop     dx
-        pop     cx
-        pop     bx
-        pop     ax
-        ret
-
-; dump A000:0 (64000 bytes) to DUMP.RAW for verification
 dump_frame:
         push    ds
         mov     ax, cs
         mov     ds, ax
         mov     dx, dumpname
-        mov     cx, 0
+        xor     cx, cx
         mov     ah, 0x3C
         int     0x21
         mov     [dfh], ax
@@ -322,21 +273,23 @@ dump_frame:
         msgfail db "Cannot open GAME.DAT$"
 %ifdef DUMPTEST
         dumpname db "DUMP.RAW", 0
-        mkname   db "MARK.TXT", 0
-        mkh      dw 0
-        mkbyte   db 0
 %endif
 
         handle    dw 0
         nframes   dw 0
-        maxframe  dw 0
+        maxblob   dw 0
         usec_lo   dw 0
         usec_hi   dw 0
+        tgt_lo    dw 0
+        tgt_hi    dw 0
+        start_tick dw 0
         fidx      dw 0
-        curlen    dw 0
         curfade   db 16
         lastfade  db 255
         fast      db 0
+        cy        db 0
+        cx0       dw 0
+        cx1       dw 0
 %ifdef DUMPTEST
         dfh       dw 0
 %endif

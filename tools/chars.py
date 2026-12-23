@@ -24,6 +24,7 @@ STEEL = IDX["STEEL"][0]
 CAPE = IDX["CAPE"][0]
 GOLD = IDX["GOLD"][0]
 BLACK = IDX["BLACK"][0]
+WHITE = IDX["WHITE"][0]
 
 # ---- princess ----
 P_SKIN = SKIN + 2
@@ -34,50 +35,61 @@ P_GOWN_M = DRESS + 2
 P_GOWN_L = DRESS + 1
 P_HEM = PINK + 2
 P_CROWN = GOLD + 6
+P_IRIS = IDX["IRIS"][0]
+P_EYEW = IDX["EYEW"][0]
+P_SAKU = IDX["SAKURA"][0]
 
 
 def draw_princess(img, x, gy, phase=0, flip=False, arms=0, sitting=False):
-    """A lady in a white gown with golden hair and a small crown."""
+    """日系 style: big-head girl, large iris eyes, bangs, side locks, ribbon,
+    layered gown."""
     s = -1 if flip else 1
-    sw = 1  # step swing
-    leg = 2 if (phase & 1) else -2
-    # hair behind (long, flowing)
-    A.poly(img, [(x - 6, gy - 46), (x + 6, gy - 46),
-                 (x + 8, gy - 30), (x + 4, gy - 18),
-                 (x - 4, gy - 18), (x - 8, gy - 30)], P_HAIR_D)
-    # gown
-    A.poly(img, [(x - 5, gy - 30), (x + 5, gy - 30),
-                 (x + 11, gy - 1), (x - 11, gy - 1)], P_GOWN_M)
-    A.poly(img, [(x + 1, gy - 30), (x + 5, gy - 30),
-                 (x + 11, gy - 1), (x + 3, gy - 1)], P_GOWN_L)
-    # hem
-    A.hband(img, gy - 1, x - 11, x + 11, P_HEM)
-    A.hband(img, gy - 2, x - 10, x + 10, P_HEM)
+    # long flowing back hair
+    A.poly(img, [(x - 7, gy - 50), (x + 7, gy - 50), (x + 10, gy - 30),
+                 (x + 6, gy - 14), (x - 6, gy - 14), (x - 10, gy - 30)], P_HAIR_D)
+    A.poly(img, [(x - 1, gy - 50), (x + 7, gy - 50), (x + 8, gy - 28),
+                 (x + 4, gy - 15), (x + 1, gy - 18), (x - 2, gy - 30)], P_HAIR)
+    # gown, two tiers
+    A.poly(img, [(x - 5, gy - 32), (x + 5, gy - 32),
+                 (x + 13, gy - 1), (x - 13, gy - 1)], P_GOWN_M)
+    A.poly(img, [(x - 5, gy - 17), (x + 5, gy - 17),
+                 (x + 13, gy - 1), (x - 13, gy - 1)], P_GOWN)
+    A.poly(img, [(x + 2, gy - 32), (x + 5, gy - 32),
+                 (x + 13, gy - 1), (x + 4, gy - 1)], P_GOWN_L)
+    A.hband(img, gy - 1, x - 13, x + 13, P_HEM)
+    A.hband(img, gy - 2, x - 12, x + 12, P_HEM)
+    A.hband(img, gy - 17, x - 6, x + 6, P_HEM)
     # bodice
-    A.poly(img, [(x - 4, gy - 36), (x + 4, gy - 36),
-                 (x + 5, gy - 29), (x - 5, gy - 29)], P_GOWN)
-    # arms
-    ax = x + s * 5
-    A.line(img, x - 4, gy - 35, x - 7, gy - 26 + arms, P_SKIN)
-    A.line(img, x + 4, gy - 35, x + 7, gy - 26 - arms, P_SKIN)
-    A.hband(img, gy - 35, x - 4, x - 2, P_GOWN)
-    A.hband(img, gy - 35, x + 2, x + 4, P_GOWN)
-    # head
-    A.ellipse(img, x, gy - 42, 6, 7, P_SKIN)
-    # hair on head
-    A.ellipse(img, x, gy - 45, 7, 5, P_HAIR)
-    A.hband(img, gy - 44, x - 7, x - 3, P_HAIR)
-    A.hband(img, gy - 45, x - 6, x + 6, P_HAIR)
-    A.ellipse(img, x, gy - 48, 6, 4, P_HAIR)
-    # crown
-    for dx in (-4, 0, 4):
-        A.line(img, x + dx, gy - 52, x + dx, gy - 55, P_CROWN)
-    A.hband(img, gy - 52, x - 5, x + 5, P_CROWN)
-    # face
-    A.hband(img, gy - 42, x - 4, x + 4, P_SKIN)
-    A.pset(img, x - 3, gy - 43, BLACK)
-    A.pset(img, x + 2, gy - 43, BLACK)
-    A.pset(img, x - 1, gy - 40, PINK + 1)
+    A.poly(img, [(x - 4, gy - 38), (x + 4, gy - 38),
+                 (x + 5, gy - 30), (x - 5, gy - 30)], P_GOWN)
+    A.hband(img, gy - 38, x - 4, x + 4, P_HEM)
+    # puffed sleeves + arms
+    A.ellipse(img, x - 5, gy - 36, 3, 3, P_GOWN)
+    A.ellipse(img, x + 5, gy - 36, 3, 3, P_GOWN)
+    A.line(img, x - 6, gy - 34, x - 8, gy - 26 + arms, P_SKIN)
+    A.line(img, x + 6, gy - 34, x + 8, gy - 26 - arms, P_SKIN)
+    # head (larger, anime)
+    A.ellipse(img, x, gy - 46, 6, 7, P_SKIN)
+    # hair: top, bangs with tips, side locks
+    A.ellipse(img, x, gy - 52, 7, 4, P_HAIR)
+    A.hband(img, gy - 50, x - 7, x + 7, P_HAIR)
+    A.poly(img, [(x - 7, gy - 50), (x + 7, gy - 50), (x + 5, gy - 45),
+                 (x + 1, gy - 48), (x - 3, gy - 45), (x - 5, gy - 48),
+                 (x - 7, gy - 46)], P_HAIR)
+    A.line(img, x - 6, gy - 50, x - 8, gy - 30, P_HAIR)
+    A.line(img, x + 6, gy - 50, x + 8, gy - 30, P_HAIR)
+    # ribbon
+    A.hband(img, gy - 55, x + 3, x + 7, P_SAKU + 3)
+    A.pset(img, x + 8, gy - 55, P_SAKU + 2)
+    A.pset(img, x + 2, gy - 55, P_SAKU + 2)
+    # anime eyes: white + iris + glint
+    for ex in (x - 4, x + 2):
+        A.rect(img, ex, gy - 48, ex + 1, gy - 46, P_EYEW + 2)
+        A.rect(img, ex, gy - 47, ex + 1, gy - 46, P_IRIS + 2)
+        A.pset(img, ex, gy - 48, WHITE)
+    A.hband(img, gy - 50, x - 5, x - 3, P_HAIR_D)
+    A.hband(img, gy - 50, x + 3, x + 5, P_HAIR_D)
+    A.pset(img, x, gy - 43, PINK + 1)
     return
 
 

@@ -23,30 +23,33 @@ and run it with any DOSBox, or use the raw `GAME.COM` + `GAME.DAT`.
         modern authoring                 authentic DOS playback
    ┌───────────────────────┐        ┌──────────────────────────────┐
    │ Python + Pillow draws  │        │ 16-bit NASM .COM, real mode  │
-   │ 340 frames @ 320×200   │  LZ4   │ VGA Mode 13h, decodes each   │
-   │ indexed to a 256-col   │ ─────► │ frame straight to A000:0000  │
-   │ VGA palette            │        │ + per-frame palette fades    │
+   │ 340 frames @ 320×200   │ span-  │ VGA Mode 13h; writes only the │
+   │ indexed to a 256-col   │ delta  │ changed spans of each frame   │
+   │ VGA palette            │ ─────► │ + per-frame palette fades     │
    └───────────────────────┘        └──────────────────────────────┘
 ```
 
 * `tools/artlib.py`  – palette + pixel primitives (mode-13h style, no AA)
 * `tools/chars.py`   – princess / wizard / dragon-men / fire-dragon / hero sprites
 * `tools/movie.py`   – the 5-scene cutscene + the rising title **無名英雄救公主**
-* `tools/lz4.py`     – LZ4 block compressor (pure python) and reference decoder
-* `tools/pack.py`    – writes `GAME.DAT` (palette + per-frame fade + LZ4 frames)
+* `tools/lz4.py`     – LZ4 block compressor (legacy; kept for reference)
+* `tools/pack.py`    – writes `GAME.DAT` (span-delta frames + per-frame fades)
 * `src/game.asm`     – the DOS player (the only thing that runs on the 8086)
 
 `GAME.DAT` layout (little-endian):
 
 ```
-"BCPM"  ver:u8  fps:u8  nframes:u16  maxframe:u16  usec:u32
-palette[768]  fades[nframes]  { frame_len:u16, lz4_bytes... } *
+"BCV2"  ver:u8  fps:u8  nframes:u16  maxspan:u16  usec:u32
+palette[768]  fades[nframes]  { blob_len:u16, blob... } *
+   blob = { y:u8, x0:u16, x1:u16, run{ len:u16, color:u8 }... }...  0xFF
 ```
 
-The player decodes each LZ4 block directly into video memory, then rewrites the
-VGA DAC from the 768-byte palette scaled by the frame's fade byte (0–31) — this
-gives the fade-ins, the fade-outs and the white flash when the wizard appears,
-without storing extra frames.
+Instead of whole frames, each entry is a **changed-span delta**: only the
+scanlines that differ from the previous frame are written, and inside them only
+the changed runs (RLE). A typical frame touches ~2.5 k of the 64 k pixels. The
+VGA DAC is rewritten from the 768-byte palette scaled by the frame's fade byte
+(0–31) — this gives the fade-ins, the fade-outs and the white flash when the
+wizard appears, without storing extra frames.
 
 Controls: **ESC** quit · **any key** fast-forward.
 
@@ -68,12 +71,14 @@ Then run `GAME.COM` in DOSBox with `GAME.DAT` next to it.
 
 ### Notes on the 8086 target
 
-* `GAME.COM` is a plain `.COM`, 8086 instructions only, no DOS extender.
-* Frames are streamed from disk and decoded **directly into `A000:0000`** so the
-  player needs no 64 KB offscreen buffer.
-* On a real 4.77 MHz 8086 the frame rate would be disk/CPU limited; in DOSBox the
-  bundle sets `cycles=20000` to keep the intended 12 fps. The code and data are
-  themselves 8086-clean.
+* `GAME.COM` is a plain `.COM`, **8086 instructions only** (no 186/286 opcodes,
+  no `int 15h`), no DOS extender. Timing uses the BIOS tick (`int 1Ah`)
+  calibrated at start-up, so it runs on an XT as well as an AT.
+* Frames are **deltas applied in place** to `A000:0000`, so the player needs no
+  64 KB offscreen buffer — only the changed scanline spans are written.
+* Estimated cost on a real 4.77 MHz 8086: ~11 ms/frame on average, ~40 ms at the
+  99th percentile (a few heavy frames), i.e. comfortably inside the 83 ms budget
+  for 12 fps. In DOSBox the bundle uses `cycles=20000`.
 
 ## License
 
