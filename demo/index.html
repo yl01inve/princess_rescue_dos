@@ -55,17 +55,17 @@
     <span class="tag">8086 real-mode</span>
     <span class="tag">Mode 13h</span>
     <span class="tag">NASM .COM</span>
-    <span class="tag">LZ4 streaming</span>
+    <span class="tag">span-delta streaming</span>
     <span class="tag">Palette fade</span>
     <span class="tag">340 frames @ 12 fps</span>
   </div>
 
   <p class="note">
-    播放器為一支 16‑bit <code>.COM</code> 程式，逐格從 <code>GAME.DAT</code> 讀取 LZ4 區塊，
-    解碼後直接寫入 VGA 記憶體 <code>A000:0000</code>；並依資料檔中的每格亮度值重寫 DAC
-    作淡入／淡出與巫師現身的閃光。按 <b>ESC</b> 結束，任意鍵可快轉。
-    在真實 8086 上以 12 fps 播放會被磁碟與 CPU 限制，本 Demo 於 DOSBox 中設定約 20 MHz
-    以維持流暢；動畫內容與解碼程式碼本身完全相容 8086。
+    播放器為一支 16‑bit <code>.COM</code> 程式，逐格從 <code>GAME.DAT</code> 讀取「變動區段」差分，
+    只把每格與前一格不同的掃描線片段寫入 VGA 記憶體 <code>A000:0000</code>；並依資料檔中的每格
+    亮度值重寫 DAC 作淡入／淡出與巫師現身的閃光。按 <b>ESC</b> 結束，任意鍵可快轉。
+    程式僅用 8086 指令、以 BIOS 計時器（<code>int 1Ah</code>）定時，在真實 4.77 MHz XT 上平均
+    每格約 11 ms，足以維持 12 fps；本 Demo 於 DOSBox 中設定約 20 MHz 播放。
   </p>
 </div>
 
